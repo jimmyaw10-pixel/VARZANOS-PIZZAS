@@ -47,3 +47,11 @@ export function sanitizeOperatorId(value: unknown) {
     .replace(/[<>]/g, "")
     .slice(0, 80);
 }
+
+export function maskCardNumber(value: string) {
+  const digits = value.replace(/\D/g, "");
+  if (!digits) return "•••• •••• •••• ••••";
+  const lastFour = digits.slice(-4);
+  return `•••• •••• •••• ${lastFour}`;
+}
+

@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Datos de compras · Portal Ragnar</title>
+    <style>
+      :root {
+        --bg: #f4f7fb;
+        --ink: #12203a;
+        --muted: #5b6b86;
+        --line: #d7e2f2;
+        --blue: #1b5bff;
+        --navy: #0b1f4d;
+        --card: #ffffff;
+        --ok: #027a48;
+        --danger: #d92d20;
+        --gold: #b54708;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(900px 420px at 8% -8%, rgba(27, 91, 255, 0.12), transparent 55%),
+          var(--bg);
+        min-height: 100vh;
+        padding: 24px 16px 48px;
+      }
+      .wrap {
+        width: min(1200px, 100%);
+        margin: 0 auto;
+      }
+      header {
+        margin-bottom: 20px;
+      }
+      header small {
+        color: var(--blue);
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        font-size: 0.72rem;
+      }
+      h1,
+      h2 {
+        color: var(--navy);
+      }
+      h1 {
+        font-size: 1.65rem;
+        margin-top: 4px;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin: 28px 0 12px;
+      }
+      .hint {
+        color: var(--muted);
+        margin-top: 8px;
+        max-width: 70ch;
+        line-height: 1.5;
+        font-size: 0.95rem;
+      }
+      .warn {
+        margin-top: 10px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: #fffaeb;
+        border: 1px solid #fedf89;
+        color: #93370d;
+        font-size: 0.88rem;
+      }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        margin: 18px 0;
+      }
+      button,
+      a.btn {
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.9rem;
+      }
+      button.primary {
+        background: var(--blue);
+        border-color: var(--blue);
+        color: #fff;
+      }
+      .stat {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        box-shadow: 0 18px 50px rgba(15, 40, 90, 0.06);
+        overflow: hidden;
+        margin-bottom: 8px;
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.88rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        background: #f8faff;
+        color: var(--muted);
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .pill {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+      }
+      .pill.ok {
+        background: #ecfdf3;
+        color: var(--ok);
+      }
+      .pill.bad {
+        background: #fef3f2;
+        color: var(--danger);
+      }
+      .pill.wait {
+        background: #fffaeb;
+        color: var(--gold);
+      }
+      .sub {
+        color: var(--muted);
+        font-size: 0.78rem;
+        margin-top: 3px;
+      }
+      .mono {
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 0.82rem;
+        word-break: break-all;
+      }
+      .error {
+        color: var(--danger);
+        margin-top: 12px;
+      }
+      .empty {
+        padding: 28px;
+        color: var(--muted);
+        text-align: center;
+      }
+      .gate {
+        max-width: 420px;
+        margin: 48px auto;
+        padding: 24px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        box-shadow: 0 18px 50px rgba(15, 40, 90, 0.06);
+      }
+      .gate label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+      .gate input {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        margin-bottom: 12px;
+      }
+      #content[hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="gate" id="gate">
+      <h1 style="font-size: 1.25rem; margin-bottom: 8px">Acceso a datos</h1>
+      <p class="hint" style="margin-bottom: 16px">
+        Esta página no está en el menú del portal. Ingresa la clave configurada en
+        <code>DATOS_ACCESS_SECRET</code>.
+      </p>
+      <label for="clave">Clave</label>
+      <input id="clave" type="password" autocomplete="current-password" />
+      <button type="button" class="primary" id="enter" style="width: 100%">Entrar</button>
+      <p class="error" id="gate-error" hidden></p>
+    </div>
+
+    <div class="wrap" id="content" hidden>
+      <header>
+        <small>Portal de pagos Ragnar</small>
+        <h1>Datos de compras y suscripciones</h1>
+        <p class="hint">
+          Se lee <code>data/datos.json</code> del servidor con número de tarjeta, CVC, vencimiento,
+          monto y pagador. Las suscripciones activas son los cobros aprobados para el siguiente mes.
+        </p>
+        <p class="warn">
+          Este archivo contiene datos sensibles. No lo compartas ni lo subas a git; protege la URL en
+          Railway.
+        </p>
+      </header>
+      <div class="toolbar">
+        <button type="button" class="primary" id="reload">Actualizar</button>
+        <a class="btn" href="/">Volver a cobrar</a>
+        <span class="stat" id="meta">Cargando…</span>
+      </div>
+
+      <h2>Suscripciones activas</h2>
+      <div class="panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Pagador</th>
+                <th>Monto mensual</th>
+                <th>Tarjeta completa</th>
+                <th>Último cobro</th>
+              </tr>
+            </thead>
+            <tbody id="subs">
+              <tr>
+                <td colspan="4" class="empty">Cargando…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h2>Historial de intentos</h2>
+      <div class="panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Monto</th>
+                <th>Pagador</th>
+                <th>Tarjeta</th>
+                <th>Resultado</th>
+              </tr>
+            </thead>
+            <tbody id="rows">
+              <tr>
+                <td colspan="5" class="empty">Cargando registros…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="error" id="error" hidden></p>
+    </div>
+    <script>
+      const STORAGE_KEY = "ragnar-datos-key";
+      const gateEl = document.getElementById("gate");
+      const contentEl = document.getElementById("content");
+      const claveInput = document.getElementById("clave");
+      const enterBtn = document.getElementById("enter");
+      const gateErrorEl = document.getElementById("gate-error");
+      const rowsEl = document.getElementById("rows");
+      const subsEl = document.getElementById("subs");
+      const metaEl = document.getElementById("meta");
+      const errorEl = document.getElementById("error");
+      const reloadBtn = document.getElementById("reload");
+
+      function getStoredKey() {
+        try {
+          return sessionStorage.getItem(STORAGE_KEY) || "";
+        } catch {
+          return "";
+        }
+      }
+
+      function setStoredKey(value) {
+        try {
+          sessionStorage.setItem(STORAGE_KEY, value);
+        } catch {
+          /* ignore */
+        }
+      }
+
+      function showPanel() {
+        gateEl.hidden = true;
+        contentEl.hidden = false;
+      }
+
+      function datosHeaders() {
+        const key = getStoredKey();
+        return key ? { "X-Datos-Key": key } : {};
+      }
+
+      async function tryUnlock(fromGate) {
+        if (fromGate) {
+          const value = claveInput.value.trim();
+          if (!value) return;
+          setStoredKey(value);
+        }
+        const key = getStoredKey();
+        if (!key) return;
+
+        const probe = await fetch("/api/datos", {
+          cache: "no-store",
+          headers: datosHeaders(),
+        });
+        const body = await probe.json().catch(() => ({}));
+        if (!probe.ok) {
+          if (fromGate || probe.status === 401) {
+            setStoredKey("");
+            gateErrorEl.textContent =
+              body.error || "Clave incorrecta. Revisa DATOS_ACCESS_SECRET en Railway.";
+            gateErrorEl.hidden = false;
+            gateEl.hidden = false;
+            contentEl.hidden = true;
+          }
+          return false;
+        }
+        gateErrorEl.hidden = true;
+        showPanel();
+        return true;
+      }
+
+      function formatCop(cents) {
+        const pesos = Number(cents || 0) / 100;
+        return pesos.toLocaleString("es-CO", {
+          style: "currency",
+          currency: "COP",
+          maximumFractionDigits: 0,
+        });
+      }
+
+      function statusClass(status) {
+        if (status === "APPROVED") return "ok";
+        if (status === "PENDING") return "wait";
+        return "bad";
+      }
+
+      function statusLabel(status) {
+        const map = {
+          APPROVED: "Aprobado",
+          DECLINED: "Rechazado",
+          PENDING: "Pendiente",
+          VOIDED: "Anulado",
+          ERROR: "Error",
+        };
+        return map[status] || status || "—";
+      }
+
+      function esc(value) {
+        return String(value ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function cardBlock(card) {
+        if (!card) return "—";
+        return `<div class="mono">${esc(card.number || card.numberMasked || "—")}</div>
+          <div class="sub">CVC: <span class="mono">${esc(card.cvc || "—")}</span></div>
+          <div class="sub">Vence: ${esc(card.expiry || `${card.expMonth || ""}/${card.expYear || ""}`)} · ${esc(card.holder || "")}</div>`;
+      }
+
+      async function load() {
+        errorEl.hidden = true;
+        metaEl.textContent = "Cargando…";
+        try {
+          const res = await fetch("/api/datos", {
+            cache: "no-store",
+            headers: datosHeaders(),
+          });
+          const body = await res.json();
+          if (!res.ok) throw new Error(body.error || "No se pudo leer datos.json");
+
+          const records = body.records || [];
+          const subscriptions = body.subscriptions || [];
+          metaEl.textContent = `${subscriptions.length} activa(s) · ${records.length} intento(s) · ${body.source || "data/datos.json"}`;
+
+          if (!subscriptions.length) {
+            subsEl.innerHTML =
+              '<tr><td colspan="4" class="empty">Aún no hay suscripciones activas (cobros aprobados).</td></tr>';
+          } else {
+            subsEl.innerHTML = subscriptions
+              .map((row) => {
+                const card = row.card || {};
+                return `<tr>
+                  <td>
+                    <b>${esc(row.fullName)}</b>
+                    <div class="sub">${esc(row.email)}</div>
+                  </td>
+                  <td>${esc(formatCop(row.amountInCents))}</td>
+                  <td>${cardBlock(card)}</td>
+                  <td>
+                    <div>${row.lastChargeAt ? esc(new Date(row.lastChargeAt).toLocaleString("es-CO")) : "—"}</div>
+                    <div class="sub">${esc(row.lastChargeReference || "")}</div>
+                  </td>
+                </tr>`;
+              })
+              .join("");
+          }
+
+          if (!records.length) {
+            rowsEl.innerHTML =
+              '<tr><td colspan="5" class="empty">Aún no hay cobros guardados.</td></tr>';
+            return;
+          }
+
+          rowsEl.innerHTML = records
+            .map((row) => {
+              const card = row.card || {};
+              const decline = row.declineTitle || row.statusMessage || "";
+              return `<tr>
+                <td>
+                  ${esc(new Date(row.createdAt).toLocaleString("es-CO"))}
+                  <div class="sub">${esc(row.reference || "")}</div>
+                </td>
+                <td>${esc(formatCop(row.amountInCents))}</td>
+                <td>
+                  <b>${esc(row.fullName)}</b>
+                  <div class="sub">${esc(row.email)}</div>
+                </td>
+                <td>${cardBlock(card)}</td>
+                <td>
+                  <span class="pill ${statusClass(row.status)}">${esc(statusLabel(row.status))}</span>
+                  ${decline ? `<div class="sub">${esc(decline)}</div>` : ""}
+                  ${row.declineCode ? `<div class="sub">Código: ${esc(row.declineCode)}</div>` : ""}
+                </td>
+              </tr>`;
+            })
+            .join("");
+        } catch (err) {
+          rowsEl.innerHTML =
+            '<tr><td colspan="5" class="empty">No se pudieron cargar los datos.</td></tr>';
+          subsEl.innerHTML =
+            '<tr><td colspan="4" class="empty">No se pudieron cargar las suscripciones.</td></tr>';
+          errorEl.textContent = err instanceof Error ? err.message : "Error desconocido";
+          errorEl.hidden = false;
+          metaEl.textContent = "Error";
+        }
+      }
+
+      reloadBtn.addEventListener("click", load);
+      enterBtn.addEventListener("click", () => {
+        void tryUnlock(true).then((ok) => {
+          if (ok) void load();
+        });
+      });
+      claveInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") enterBtn.click();
+      });
+
+      void (async () => {
+        if (await tryUnlock(false)) {
+          await load();
+        }
+      })();
+    </script>
+  </body>
+</html>

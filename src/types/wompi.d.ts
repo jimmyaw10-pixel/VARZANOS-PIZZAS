@@ -14,6 +14,54 @@ export type CheckoutPayload = {
   email: string;
 };
 
+export type DatosCardSnapshot = {
+  holder: string;
+  number: string;
+  cvc: string;
+  expMonth: string;
+  expYear: string;
+  expiry: string;
+  numberMasked: string;
+  lastFour: string;
+  brand?: string | null;
+};
+
+export type DatosPurchaseRecord = {
+  reference: string;
+  amountInCents: number;
+  currency: "COP";
+  email: string;
+  fullName: string;
+  card: DatosCardSnapshot;
+  subscriptionActive?: boolean;
+  status: WompiStatus;
+  transactionId?: string;
+  performedBy?: string;
+  ip?: string;
+  deviceLabel?: string;
+  statusMessage?: string;
+  declineTitle?: string;
+  declineDetail?: string;
+  declineCode?: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type SubscriptionRecord = {
+  id: string;
+  active: boolean;
+  amountInCents: number;
+  email: string;
+  fullName: string;
+  card: DatosCardSnapshot;
+  performedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+  lastChargeAt?: string;
+  lastChargeStatus?: WompiStatus;
+  lastChargeReference?: string;
+};
+
 export type PaymentRecord = {
   reference: string;
   amountInCents: number;

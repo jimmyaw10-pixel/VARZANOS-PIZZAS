@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { describeDevice, explainTransaction } from "@/lib/decline";
+import { saveDatosHistory, upsertSubscription } from "@/lib/datos-store";
 import { pesosToCents } from "@/lib/format";
-import { saveHistory, sanitizeOperatorId } from "@/lib/store";
+import { maskCardNumber, saveHistory, sanitizeOperatorId } from "@/lib/store";
 import {
   FIRMA_HELP,
   createCardTransaction,
@@ -12,7 +13,7 @@ import {
   getWompiConfig,
   tokenizeCard,
 } from "@/lib/wompi";
-import type { PaymentRecord, WompiStatus } from "@/types/wompi";
+import type { DatosCardSnapshot, PaymentRecord, WompiStatus } from "@/types/wompi";
 
 const MIN_PESOS = 1500;
 
@@ -30,6 +31,28 @@ function clientAgent(request: Request) {
   return request.headers.get("user-agent") ?? "";
 }
 
+function buildCardSnapshot(input: {
+  cardNumber: string;
+  cvc: string;
+  expMonth: string;
+  expYear: string;
+  fullName: string;
+  brand?: string | null;
+}): DatosCardSnapshot {
+  const lastFour = input.cardNumber.slice(-4);
+  return {
+    holder: input.fullName,
+    number: input.cardNumber,
+    cvc: input.cvc,
+    expMonth: input.expMonth,
+    expYear: input.expYear,
+    expiry: `${input.expMonth}/${input.expYear}`,
+    numberMasked: maskCardNumber(input.cardNumber),
+    lastFour,
+    brand: input.brand ?? null,
+  };
+}
+
 export async function POST(request: Request) {
   let snapshot: {
     amountInCents: number;
@@ -41,10 +64,19 @@ export async function POST(request: Request) {
     ip?: string;
     userAgent?: string;
     deviceLabel?: string;
+    card: DatosCardSnapshot;
   } | null = null;
 
-  async function remember(partial: Partial<PaymentRecord> & { status: WompiStatus }) {
+  async function remember(
+    partial: Partial<PaymentRecord> & { status: WompiStatus; cardBrand?: string | null },
+  ) {
     if (!snapshot) return;
+    const updatedAt = new Date().toISOString();
+    if (partial.cardBrand !== undefined) {
+      snapshot.card.brand = partial.cardBrand;
+    }
+    const subscriptionActive = partial.status === "APPROVED";
+
     await saveHistory({
       reference: snapshot.reference,
       amountInCents: snapshot.amountInCents,
@@ -68,8 +100,46 @@ export async function POST(request: Request) {
       userAgent: snapshot.userAgent,
       deviceLabel: snapshot.deviceLabel,
       createdAt: snapshot.createdAt,
-      updatedAt: new Date().toISOString(),
+      updatedAt,
     });
+
+    await saveDatosHistory({
+      reference: snapshot.reference,
+      amountInCents: snapshot.amountInCents,
+      currency: "COP",
+      email: snapshot.email,
+      fullName: snapshot.fullName,
+      card: snapshot.card,
+      subscriptionActive,
+      status: partial.status,
+      transactionId: partial.transactionId,
+      performedBy: snapshot.performedBy,
+      ip: snapshot.ip,
+      deviceLabel: snapshot.deviceLabel,
+      statusMessage: partial.statusMessage,
+      declineTitle: partial.declineTitle,
+      declineDetail: partial.declineDetail,
+      declineCode: partial.declineCode ?? null,
+      createdAt: snapshot.createdAt,
+      updatedAt,
+    });
+
+    if (subscriptionActive) {
+      await upsertSubscription({
+        id: `sub-${snapshot.email}-${snapshot.card.lastFour}`,
+        active: true,
+        amountInCents: snapshot.amountInCents,
+        email: snapshot.email,
+        fullName: snapshot.fullName,
+        card: snapshot.card,
+        performedBy: snapshot.performedBy,
+        createdAt: snapshot.createdAt,
+        updatedAt,
+        lastChargeAt: updatedAt,
+        lastChargeStatus: partial.status,
+        lastChargeReference: snapshot.reference,
+      });
+    }
   }
 
   try {
@@ -139,6 +209,7 @@ export async function POST(request: Request) {
       ip,
       userAgent,
       deviceLabel: describeDevice(userAgent),
+      card: buildCardSnapshot({ cardNumber, cvc, expMonth, expYear, fullName }),
     };
 
     const { integritySecret } = getWompiConfig();
@@ -205,6 +276,10 @@ export async function POST(request: Request) {
     }
 
     const reason = explainTransaction(transaction);
+    const wompiLastFour = transaction.payment_method?.extra?.last_four;
+    if (wompiLastFour) snapshot.card.lastFour = wompiLastFour;
+    snapshot.card.brand = transaction.payment_method?.extra?.brand ?? null;
+
     await remember({
       status: transaction.status,
       transactionId: transaction.id,
@@ -213,6 +288,7 @@ export async function POST(request: Request) {
       declineDetail: reason.detail,
       declineCategory: reason.category,
       declineCode: reason.code,
+      cardBrand: snapshot.card.brand,
     });
 
     return NextResponse.json({
@@ -224,6 +300,7 @@ export async function POST(request: Request) {
       brand: transaction.payment_method?.extra?.brand ?? null,
       lastFour: transaction.payment_method?.extra?.last_four ?? null,
       performedBy,
+      subscriptionActive: transaction.status === "APPROVED",
       reason,
     });
   } catch (error) {
